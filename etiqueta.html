@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Etiqueta · Maison Doucettys</title>
+<!--
+  Page d'impression des étiquettes de l'ERP Doucettys Mexico (27/11/2026).
+  Elle ne contient ni ne garde aucune donnée : l'ERP lui passe l'étiquette dans l'adresse (#d=…, jamais envoyé au serveur),
+  elle la met en page en 62 mm (Brother QL-810W, rouleau 62 mm continu) et lance l'impression Android :
+  fully.print() dans Fully Kiosk (où window.print() ne marche pas), window.print() ailleurs.
+  Tablette : appli « Brother Print Service Plugin » installée et activée (Paramètres Android > Impression).
+  Fully Kiosk : ajouter l'adresse de cette page aux adresses autorisées, activer l'interface JavaScript (licence PLUS).
+  La mise en page est la même que l'aperçu de l'ERP (js/etiquetas.js, labelHTML) : modifier les deux ensemble.
+-->
+<style>
+  :root{color-scheme:light}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef0f2;color:#111}
+  .bar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .bar button{font:inherit;font-size:20px;font-weight:700;border-radius:12px;border:1px solid #bbb;background:#fff;padding:14px 22px;cursor:pointer}
+  .bar button.go{background:#670101;color:#fff;border-color:#670101;padding:14px 34px}
+  .q{display:inline-flex;align-items:center;gap:10px;font-size:18px}
+  .q button{width:52px;padding:10px 0}
+  .q b{min-width:40px;text-align:center;font-size:24px}
+  .msg{max-width:520px;margin:14px auto;padding:0 16px;font-size:15px;color:#444;text-align:center}
+  #labels{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0 40px}
+  .etq{width:62mm;box-sizing:border-box;padding:2.5mm 3mm;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:7.2pt;line-height:1.25;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  .etq-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.3mm solid #000;padding-bottom:1mm;margin-bottom:1.2mm}
+  .etq-m{font-family:Georgia,"Times New Roman",serif;font-size:10pt;font-weight:700;letter-spacing:.2px}
+  .etq-h span{font-size:6pt}
+  .etq-n{font-size:11pt;font-weight:700;line-height:1.15}
+  .etq-pn{font-size:7.5pt;margin:.4mm 0 1.2mm}
+  .etq-i,.etq-c,.etq-t,.etq-k{margin:.8mm 0}
+  .etq-c{font-weight:700}
+  .etq-g{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:1mm;border-top:.3mm solid #000;margin-top:1.4mm;padding-top:1.2mm}
+  .etq-g small{display:block;font-size:5.6pt;text-transform:uppercase}
+  .etq-g b{font-size:8.5pt}
+  .only{display:none}
+  @media print{
+    body{background:#fff}
+    .bar,.msg,.screen{display:none!important}
+    #labels{display:block;padding:0}
+    .etq{box-shadow:none;break-after:page;page-break-after:always}
+    .etq:last-child{break-after:auto;page-break-after:auto}
+  }
+</style>
+<style id="page">@page{size:62mm 60mm;margin:0}</style>
+</head>
+<body>
+<div class="bar">
+  <button type="button" id="back">← Volver</button>
+  <span class="q"><button type="button" id="dn" aria-label="Menos">−</button><b id="n">1</b><button type="button" id="up" aria-label="Más">+</button> etiquetas</span>
+  <button type="button" class="go" id="go">Imprimir</button>
+</div>
+<p class="msg" id="msg">En la ventana de impresión, elige la impresora <b>QL-810W</b> y el papel <b>62 mm</b>.</p>
+<div id="labels"></div>
+<script>
+"use strict";
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var esc=function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+  var d=null;
+  try{
+    var m=/[#&]d=([A-Za-z0-9_-]+)/.exec(location.hash||"");
+    if(m){ var b=m[1].replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="="; d=JSON.parse(decodeURIComponent(escape(atob(b)))); }
+  }catch(e){ d=null; }
+  var back=function(){ if(history.length>1) history.back(); else if(d && /^https:\/\//.test(d.r||"")) location.href=d.r; };
+  $("back").onclick=back;
+  if(!d){
+    $("msg").textContent="No hay etiqueta para imprimir. Abre esta página desde el ERP (botón Imprimir de una etiqueta).";
+    $("go").disabled=true; $("dn").disabled=true; $("up").disabled=true; return;
+  }
+  var q=Math.max(1, Math.min(200, Math.round(+d.q||1)));
+  function label(){
+    var ing=(d.i||[]).map(function(x){ return x[1]? "<b>"+esc(x[0])+"</b>" : esc(x[0]); }).join(", ");
+    return '<div class="etq"><div class="etq-h"><span class="etq-m">'+esc(d.m)+'</span><span>'+esc(d.a)+'</span></div>'
+      +'<div class="etq-n">'+esc(d.n)+'</div>'+(d.pn? '<div class="etq-pn">Contenido neto: '+esc(d.pn)+'</div>' : '')
+      +'<div class="etq-i"><b>Ingredientes:</b> '+(ing||"–")+'.</div>'
+      +(d.c? '<div class="etq-c">Contiene: '+esc(d.c)+'.</div>' : '')+(d.t? '<div class="etq-t">Puede contener: '+esc(d.t)+'.</div>' : '')
+      +'<div class="etq-k">'+esc(d.k)+'</div>'
+      +'<div class="etq-g"><div><small>Elaboración</small><b>'+esc(d.e)+'</b></div><div><small>'+esc(d.xl||"Caducidad")+'</small><b>'+esc(d.x||"—")+'</b></div><div><small>Lote</small><b>'+esc(d.l||"—")+'</b></div></div></div>';
+  }
+  function paint(){
+    $("n").textContent=q;
+    var h=label(), out=""; for(var i=0;i<q;i++) out+=h;
+    $("labels").innerHTML=out;
+    /* hauteur de page = hauteur réelle d'une étiquette (rouleau continu : une coupe par étiquette) */
+    var el=document.querySelector("#labels .etq"), mm=el? Math.ceil(el.getBoundingClientRect().height*25.4/96)+1 : 60;
+    $("page").textContent="@page{size:62mm "+Math.max(25, mm)+"mm;margin:0}";
+  }
+  $("dn").onclick=function(){ q=Math.max(1,q-1); paint(); };
+  $("up").onclick=function(){ q=Math.min(200,q+1); paint(); };
+  $("go").onclick=function(){
+    try{
+      if(window.fully && typeof window.fully.print==="function"){ window.fully.print(); return; }
+      window.print();
+    }catch(e){ $("msg").textContent="No se pudo abrir la impresión: "+e.message; }
+  };
+  document.title="Etiqueta · "+(d.n||"");
+  paint();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+})();
+</script>
+</body>
+</html>
